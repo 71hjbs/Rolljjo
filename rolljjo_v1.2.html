@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rolljjo_v1.2</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --panel-bg: #ffffff;
+            --point-color: #D3E5F5;
+            --border-color: #dee2e6;
+            --roll20-chat-bg: #F1F1F1;
+            --roll20-text: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: #333;
+            display: grid;
+            grid-template-columns: 320px 1fr 320px;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .panel-right {
+            border-right: none;
+            border-left: 1px solid var(--border-color);
+        }
+
+        h2 {
+            font-size: 15px;
+            margin-top: 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--point-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        h3 {
+            font-size: 14px;
+            margin: 15px 0 10px 0;
+            color: #555;
+        }
+
+        .option-group {
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .option-item label {
+            flex: 1;
+        }
+
+        .option-item input[type="text"],
+        .option-item input[type="number"],
+        .option-item select {
+            width: 70px;
+            padding: 3px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .option-item input[type="color"] {
+            border: none;
+            width: 30px;
+            height: 25px;
+            cursor: pointer;
+        }
+
+        .detail-inputs {
+            display: flex;
+            gap: 4px;
+            font-size: 11px;
+            align-items: center;
+            background: #f1f3f5;
+            padding: 6px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+
+        .detail-inputs input[type="number"] {
+            width: 35px !important;
+            padding: 2px;
+        }
+
+        .tooltip-icon {
+            cursor: help;
+            margin-left: 5px;
+            color: #aaa;
+        }
+
+        .center-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #e9ecef;
+            position: relative;
+        }
+
+        .input-box {
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .viewer-container {
+            width: 325px;
+            background-color: var(--roll20-chat-bg);
+            padding: 15px;
+            min-height: 200px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            margin-bottom: 20px;
+            overflow-wrap: break-word;
+            transition: background-color 0.2s;
+        }
+
+        .viewer-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 325px;
+            margin-bottom: 5px;
+        }
+
+        .viewer-label {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .viewer-color-btns {
+            display: flex;
+            gap: 4px;
+        }
+
+        .bg-color-btn {
+            width: 16px;
+            height: 16px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        #viewer-content {
+            color: var(--roll20-text);
+            font-size: 13px;
+            line-height: 1.4;
+            min-height: 50px;
+            user-select: text;
+        }
+
+        .result-box {
+            width: 100%;
+            max-width: 600px;
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .result-box pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+        }
+
+        button {
+            padding: 5px 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11px;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.8; }
+        button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .btn-primary { background: var(--point-color); color: white; }
+        .btn-blue { background: var(--point-color); color: black; }
+        .btn-danger { background: #fa5252; color: white; }
+        .btn-reset { background: #868e96; color: white; }
+        .btn-history { background: #adb5bd; color: white; padding: 5px 6px; }
+
+        #selection-popup {
+            position: absolute;
+            background: white;
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 1000;
+            font-size: 12px;
+            text-align: center;
+            width: max-content;
+        }
+
+        .popup-section { padding: 4px 0; }
+
+        .active-edit-info {
+            background: #fff9db;
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            border: 1px solid #fcc419;
+            font-size: 12px;
+        }
+
+        .hidden { display: none !important; }
+
+        input[type="checkbox"] {
+            width: 15px;
+            height: 15px;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 왼쪽: 개별 줄바꿈 옵션 패널 -->
+    <div id="side-panel-left" class="panel hidden">
+        <h2>
+            부분 줄바꿈 설정 
+            <div class="btn-group">
+                <button class="btn-history" id="p-undo" onclick="undoPart()" title="실행 취소">←</button>
+                <button class="btn-history" id="p-redo" onclick="redoPart()" title="다시 실행">→</button>
+                <button class="btn-reset" onclick="resetPartOptions()">초기화</button>
+            </div>
+        </h2>
+        <div id="active-info" class="active-edit-info">
+            현재 조정 중인 텍스트: <br><strong id="target-text-display">-</strong>
+        </div>
+        <div id="part-options-container"></div>
+        <button class="btn-blue" style="width: 100%; margin-top: 10px;" onclick="copyPartMacro()">부분 매크로 복사</button>
+    </div>
+    <div id="side-panel-placeholder" class="panel">
+        <div style="color: #ccc; text-align: center; margin-top: 50px;">
+            뷰어에서 텍스트를 드래그하면<br>부분 줄바꿈 설정을 할 수 있습니다.
+        </div>
+    </div>
+
+    <!-- 중앙: 뷰어 및 입력 -->
+    <div class="center-area">
+        <div class="input-box">
+            <h3>텍스트 내용 입력</h3>
+            <textarea id="main-input" placeholder="매크로로 만들 내용을 입력하세요."></textarea>
+        </div>
+
+        <div class="viewer-header-row">
+            <div class="viewer-label">실제 Roll20 출력 미리보기</div>
+            <div class="viewer-color-btns">
+                <button class="bg-color-btn" style="background-color: #F1F1F1;" onclick="setViewerBg('#F1F1F1')" title="배경색 #F1F1F1"></button>
+                <button class="bg-color-btn" style="background-color: #D3E5F5;" onclick="setViewerBg('#D3E5F5')" title="배경색 #D3E5F5"></button>
+            </div>
+        </div>
+        <div class="viewer-container" id="viewer-container">
+            <div id="viewer-content"></div>
+            <div id="selection-popup">
+                <div class="popup-section">
+                    이 부분을 줄바꿈할까요?<br>
+                    <button class="btn-primary" style="margin-top:5px" onclick="activatePartStyle()">YES</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-box">
+            <h3 style="color: #fff; margin-top: 0; display: flex; justify-content: space-between; align-items: center;">
+                <span style="display: flex; align-items: center; gap: 10px;">
+                    최종 매크로 코드
+                    <label style="font-size: 12px; font-weight: normal; color: #ccc; cursor: pointer; display: flex; align-items: center;">
+                        <input type="checkbox" id="use-desc-token" checked onchange="renderMacro()"> /desc 포함
+                    </label>
+                </span>
+                <button class="btn-blue" onclick="copyFullMacro()">전체 코드 복사</button>
+            </h3>
+            <pre id="macro-result"></pre>
+        </div>
+    </div>
+
+    <!-- 오른쪽: 전체 옵션 패널 -->
+    <div class="panel panel-right">
+        <h2>
+            전체 옵션 설정
+            <div class="btn-group">
+                <button class="btn-history" id="g-undo" onclick="undoGlobal()" title="실행 취소">←</button>
+                <button class="btn-history" id="g-redo" onclick="redoGlobal()" title="다시 실행">→</button>
+                <button class="btn-reset" onclick="resetGlobalOptions()">초기화</button>
+            </div>
+        </h2>
+
+        <div id="global-options-container">
+            <div class="option-group">
+                <h3>텍스트 기본</h3>
+                <div class="option-item">
+                    <label>폰트 선택</label>
+                    <select id="g-font-family" onchange="onUIChange('g')">
+                        <option value="">선택 안함</option>
+                        <option value="cursive">cursive</option>
+                        <option value="fantasy">fantasy</option>
+                        <option value="serif">serif</option>
+                        <option value="monospace">monospace</option>
+                        <option value="'Hahmlet', serif">Hahmlet</option>
+                        <option value="'Candal', sans-serif">Candal</option>
+                        <option value="'KoPub Batang', serif">KoPubBatang</option>
+                        <option value="'KoPub Dotum', sans-serif">KoPubDotum</option>
+                        <option value="'Nanum Myeongjo', serif">NanumMyeongjo</option>
+                        <option value="'Nanum Gothic', sans-serif">NanumGothic</option>
+                        <option value="custom">직접 입력</option>
+                    </select>
+                </div>
+                <div id="g-font-custom-div" class="option-item hidden">
+                    <label>폰트명 입력</label>
+                    <input type="text" id="g-font-custom" oninput="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>글자 크기(pt)</label>
+                    <input type="number" id="g-font-size" value="13" oninput="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>글자 색상</label>
+                    <input type="color" id="g-color" value="#333333" oninput="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>굵게</label>
+                    <input type="checkbox" id="g-font-bold" onchange="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>기울임</label>
+                    <input type="checkbox" id="g-font-italic" onchange="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>자간(px)</label>
+                    <input type="number" id="g-letter-spacing" value="0" step="0.5" oninput="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>텍스트 그림자(X/Y)</label>
+                    <input type="number" id="g-ts-x" value="0" style="width:35px;" oninput="onUIChange('g')"> <span style="margin:0 2px;">/</span>
+                    <input type="number" id="g-ts-y" value="0" style="width:35px;" oninput="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>그림자 Blur / 색상</label>
+                    <input type="number" id="g-ts-blur" value="0" style="width:35px;" oninput="onUIChange('g')">
+                    <input type="color" id="g-ts-color" value="#000000" style="margin-left:5px;" oninput="onUIChange('g')">
+                </div>
+            </div>
+
+            <div class="option-group">
+                <h3>정렬 & 여백</h3>
+                <div class="option-item">
+                    <label>텍스트 정렬</label>
+                    <select id="g-text-align" onchange="onUIChange('g')">
+                        <option value="left">왼쪽</option>
+                        <option value="center">가운데</option>
+                        <option value="right">오른쪽</option>
+                    </select>
+                </div>
+                <div class="option-item">
+                    <label>안쪽 여백(Padding)</label>
+                    <input type="number" id="g-padding" value="5" oninput="onUIChange('g')">
+                    <label style="margin-left: 6px; font-size: 11px; flex: none;">
+                        <input type="checkbox" id="g-padding-detail-check" onchange="onUIChange('g')"> 세부 조정
+                    </label>
+                </div>
+                <div id="g-padding-detail-div" class="detail-inputs hidden">
+                    상 <input type="number" id="g-padding-top" value="5" oninput="onUIChange('g')">
+                    우 <input type="number" id="g-padding-right" value="5" oninput="onUIChange('g')">
+                    하 <input type="number" id="g-padding-bottom" value="5" oninput="onUIChange('g')">
+                    좌 <input type="number" id="g-padding-left" value="5" oninput="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>바깥 여백(Margin)</label>
+                    <input type="number" id="g-margin" value="0" oninput="onUIChange('g')">
+                    <label style="margin-left: 6px; font-size: 11px; flex: none;">
+                        <input type="checkbox" id="g-margin-detail-check" onchange="onUIChange('g')"> 세부 조정
+                    </label>
+                </div>
+                <div id="g-margin-detail-div" class="detail-inputs hidden">
+                    상 <input type="number" id="g-margin-top" value="0" oninput="onUIChange('g')">
+                    우 <input type="number" id="g-margin-right" value="0" oninput="onUIChange('g')">
+                    하 <input type="number" id="g-margin-bottom" value="0" oninput="onUIChange('g')">
+                    좌 <input type="number" id="g-margin-left" value="0" oninput="onUIChange('g')">
+                </div>
+            </div>
+
+            <div class="option-group">
+                <h3>상자 및 배경</h3>
+                <div class="option-item">
+                    <label>한 상자로 보기</label>
+                    <input type="checkbox" id="g-display-block" checked onchange="onUIChange('g')">
+                    <span class="tooltip-icon" title="여러 줄 입력 시 끊기지 않게 합니다.">❔</span>
+                </div>
+                <div class="option-item">
+                    <label>배경 투명 적용</label>
+                    <input type="checkbox" id="g-bg-transparent" checked onchange="onUIChange('g')">
+                    <span class="tooltip-icon" title="배경 투명 체크박스가 가장 우선이므로, 배경색 및 그라데이션 등을 적용하고 싶다면 이 체크박스를 해제하고 사용해야 합니다.">❔</span>
+                </div>
+                <div class="option-item">
+                    <label>배경 색상</label>
+                    <input type="color" id="g-bg-color" value="#ffffff" oninput="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>그라데이션 활성</label>
+                    <input type="checkbox" id="g-use-grad" onchange="onUIChange('g')">
+                </div>
+                <div id="g-grad-options" class="hidden">
+                    <div class="option-item">
+                        <label>종료 색상</label>
+                        <input type="color" id="g-grad-color2" value="#eeeeee" oninput="onUIChange('g')">
+                    </div>
+                    <div class="option-item">
+                        <label>각도(deg)</label>
+                        <input type="number" id="g-grad-angle" value="90" oninput="onUIChange('g')">
+                    </div>
+                </div>
+            </div>
+
+            <div class="option-group">
+                <h3>테두리</h3>
+                <div class="option-item">
+                    <label>스타일</label>
+                    <select id="g-border-style" onchange="onUIChange('g')">
+                        <option value="none">none</option>
+                        <option value="solid">solid (실선)</option>
+                        <option value="dashed">dashed (점선)</option>
+                        <option value="dotted">dotted (작은점)</option>
+                        <option value="double">double (이중선)</option>
+                    </select>
+                </div>
+                <div class="option-item">
+                    <label>두께(px)</label>
+                    <input type="number" id="g-border-width" value="1" oninput="onUIChange('g')">
+                    <label style="margin-left: 6px; font-size: 11px; flex: none;">
+                        <input type="checkbox" id="g-border-width-detail-check" onchange="onUIChange('g')"> 세부 조정
+                    </label>
+                </div>
+                <div id="g-border-width-detail-div" class="detail-inputs hidden">
+                    상 <input type="number" id="g-border-width-top" value="1" oninput="onUIChange('g')">
+                    우 <input type="number" id="g-border-width-right" value="1" oninput="onUIChange('g')">
+                    하 <input type="number" id="g-border-width-bottom" value="1" oninput="onUIChange('g')">
+                    좌 <input type="number" id="g-border-width-left" value="1" oninput="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>테두리 색상</label>
+                    <input type="color" id="g-border-color" value="#000000" oninput="onUIChange('g')">
+                </div>
+                <div class="option-item">
+                    <label>곡률(Radius)</label>
+                    <input type="number" id="g-border-radius" value="0" oninput="onUIChange('g')">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputArea = document.getElementById('main-input');
+        const viewer = document.getElementById('viewer-content');
+        const viewerContainer = document.getElementById('viewer-container');
+        const macroResult = document.getElementById('macro-result');
+        const selectionPopup = document.getElementById('selection-popup');
+
+        let segments = []; 
+        let styles = { 'global': {} };
+        let currentPartId = null;
+
+        const defaultStyle = {
+            fontFamily: '',
+            fontSize: 13,
+            color: '#333333',
+            bold: false,
+            italic: false,
+            letterSpacing: 0,
+            tsX: 0, tsY: 0, tsBlur: 0, tsColor: '#000000',
+            textAlign: 'left',
+            padding: 5, paddingDetail: false, paddingTop: 5, paddingRight: 5, paddingBottom: 5, paddingLeft: 5,
+            margin: 0, marginDetail: false, marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0,
+            displayBlock: true,
+            bgTransparent: true,
+            bgColor: '#ffffff',
+            useGrad: false, gradColor2: '#eeeeee', gradAngle: 90,
+            borderStyle: 'none', borderWidth: 1, borderWidthDetail: false,
+            borderWidthTop: 1, borderWidthRight: 1, borderWidthBottom: 1, borderWidthLeft: 1,
+            borderColor: '#000000', borderRadius: 0
+        };
+
+        let globalHistory = { stack: [], index: -1 };
+        let partHistories = {};
+
+        function setViewerBg(color) {
+            viewerContainer.style.backgroundColor = color;
+        }
+
+        function pushGlobalHistory() {
+            const currentState = getStyleFromUI('g');
+            if (globalHistory.index >= 0 && JSON.stringify(globalHistory.stack[globalHistory.index]) === JSON.stringify(currentState)) return;
+            globalHistory.stack = globalHistory.stack.slice(0, globalHistory.index + 1);
+            globalHistory.stack.push(currentState);
+            globalHistory.index = globalHistory.stack.length - 1;
+            updateHistoryButtons('g');
+        }
+
+        function undoGlobal() {
+            if (globalHistory.index > 0) {
+                globalHistory.index--;
+                styles.global = JSON.parse(JSON.stringify(globalHistory.stack[globalHistory.index]));
+                applyStylesToUI('g', styles.global);
+                update(false);
+                updateHistoryButtons('g');
+            }
+        }
+
+        function redoGlobal() {
+            if (globalHistory.index < globalHistory.stack.length - 1) {
+                globalHistory.index++;
+                styles.global = JSON.parse(JSON.stringify(globalHistory.stack[globalHistory.index]));
+                applyStylesToUI('g', styles.global);
+                update(false);
+                updateHistoryButtons('g');
+            }
+        }
+
+        function pushPartHistory(partId) {
+            if (!partHistories[partId]) partHistories[partId] = { stack: [], index: -1 };
+            const hist = partHistories[partId];
+            const currentState = getStyleFromUI('p');
+            if (hist.index >= 0 && JSON.stringify(hist.stack[hist.index]) === JSON.stringify(currentState)) return;
+            hist.stack = hist.stack.slice(0, hist.index + 1);
+            hist.stack.push(currentState);
+            hist.index = hist.stack.length - 1;
+            updateHistoryButtons('p');
+        }
+
+        function undoPart() {
+            if (!currentPartId || !partHistories[currentPartId]) return;
+            const hist = partHistories[currentPartId];
+            if (hist.index > 0) {
+                hist.index--;
+                styles[currentPartId] = JSON.parse(JSON.stringify(hist.stack[hist.index]));
+                applyStylesToUI('p', styles[currentPartId]);
+                update(false);
+                updateHistoryButtons('p');
+            }
+        }
+
+        function redoPart() {
+            if (!currentPartId || !partHistories[currentPartId]) return;
+            const hist = partHistories[currentPartId];
+            if (hist.index < hist.stack.length - 1) {
+                hist.index++;
+                styles[currentPartId] = JSON.parse(JSON.stringify(hist.stack[hist.index]));
+                applyStylesToUI('p', styles[currentPartId]);
+                update(false);
+                updateHistoryButtons('p');
+            }
+        }
+
+        function updateHistoryButtons(prefix) {
+            if (prefix === 'g') {
+                document.getElementById('g-undo').disabled = globalHistory.index <= 0;
+                document.getElementById('g-redo').disabled = globalHistory.index >= globalHistory.stack.length - 1;
+            } else {
+                const undoBtn = document.getElementById('p-undo');
+                const redoBtn = document.getElementById('p-redo');
+                if (!undoBtn || !redoBtn) return;
+                if (!currentPartId || !partHistories[currentPartId]) {
+                    undoBtn.disabled = true;
+                    redoBtn.disabled = true;
+                    return;
+                }
+                const hist = partHistories[currentPartId];
+                undoBtn.disabled = hist.index <= 0;
+                redoBtn.disabled = hist.index >= hist.stack.length - 1;
+            }
+        }
+
+        function val(id) { const el = document.getElementById(id); return el ? el.value : null; }
+        function checked(id) { const el = document.getElementById(id); return el ? el.checked : false; }
+        function setVal(id, v) { const el = document.getElementById(id); if(el) el.value = v !== null && v !== undefined ? v : ''; }
+        function setChecked(id, c) { const el = document.getElementById(id); if(el) el.checked = !!c; }
+
+        function resetGlobalOptions() {
+            styles.global = JSON.parse(JSON.stringify(defaultStyle));
+            applyStylesToUI('g', styles.global);
+            globalHistory = { stack: [JSON.parse(JSON.stringify(styles.global))], index: 0 };
+            update(false);
+            updateHistoryButtons('g');
+        }
+
+        function resetPartOptions() {
+            if(!currentPartId || !currentPartId.startsWith('part_')) return;
+            styles[currentPartId] = JSON.parse(JSON.stringify(defaultStyle));
+            applyStylesToUI('p', styles[currentPartId]);
+            partHistories[currentPartId] = { stack: [JSON.parse(JSON.stringify(styles[currentPartId]))], index: 0 };
+            update(false);
+            updateHistoryButtons('p');
+        }
+
+        function toggleDetailDivs(prefix) {
+            const padCheck = document.getElementById(prefix + '-padding-detail-check');
+            const padDiv = document.getElementById(prefix + '-padding-detail-div');
+            if(padCheck && padDiv) padDiv.classList.toggle('hidden', !padCheck.checked);
+
+            const marCheck = document.getElementById(prefix + '-margin-detail-check');
+            const marDiv = document.getElementById(prefix + '-margin-detail-div');
+            if(marCheck && marDiv) marDiv.classList.toggle('hidden', !marCheck.checked);
+
+            const bwCheck = document.getElementById(prefix + '-border-width-detail-check');
+            const bwDiv = document.getElementById(prefix + '-border-width-detail-div');
+            if(bwCheck && bwDiv) bwDiv.classList.toggle('hidden', !bwCheck.checked);
+        }
+
+        function applyStylesToUI(prefix, styleObj) {
+            setVal(prefix + '-font-family', styleObj.fontFamily && styleObj.fontFamily.includes(',') ? styleObj.fontFamily : (['cursive','fantasy','serif','monospace',''].includes(styleObj.fontFamily) ? styleObj.fontFamily : 'custom'));
+            setVal(prefix + '-font-custom', styleObj.fontFamily);
+            setVal(prefix + '-font-size', styleObj.fontSize);
+            setVal(prefix + '-color', styleObj.color);
+            setChecked(prefix + '-font-bold', styleObj.bold);
+            setChecked(prefix + '-font-italic', styleObj.italic);
+            setVal(prefix + '-letter-spacing', styleObj.letterSpacing);
+            
+            setVal(prefix + '-ts-x', styleObj.tsX);
+            setVal(prefix + '-ts-y', styleObj.tsY);
+            setVal(prefix + '-ts-blur', styleObj.tsBlur);
+            setVal(prefix + '-ts-color', styleObj.tsColor);
+            
+            setVal(prefix + '-text-align', styleObj.textAlign);
+            
+            setVal(prefix + '-padding', styleObj.padding);
+            setChecked(prefix + '-padding-detail-check', styleObj.paddingDetail);
+            setVal(prefix + '-padding-top', styleObj.paddingTop);
+            setVal(prefix + '-padding-right', styleObj.paddingRight);
+            setVal(prefix + '-padding-bottom', styleObj.paddingBottom);
+            setVal(prefix + '-padding-left', styleObj.paddingLeft);
+
+            setVal(prefix + '-margin', styleObj.margin);
+            setChecked(prefix + '-margin-detail-check', styleObj.marginDetail);
+            setVal(prefix + '-margin-top', styleObj.marginTop);
+            setVal(prefix + '-margin-right', styleObj.marginRight);
+            setVal(prefix + '-margin-bottom', styleObj.marginBottom);
+            setVal(prefix + '-margin-left', styleObj.marginLeft);
+
+            setChecked(prefix + '-display-block', styleObj.displayBlock);
+            setChecked(prefix + '-bg-transparent', styleObj.bgTransparent);
+            setVal(prefix + '-bg-color', styleObj.bgColor);
+
+            setChecked(prefix + '-use-grad', styleObj.useGrad);
+            setVal(prefix + '-grad-color2', styleObj.gradColor2);
+            setVal(prefix + '-grad-angle', styleObj.gradAngle);
+
+            setVal(prefix + '-border-style', styleObj.borderStyle);
+            setVal(prefix + '-border-width', styleObj.borderWidth);
+            setChecked(prefix + '-border-width-detail-check', styleObj.borderWidthDetail);
+            setVal(prefix + '-border-width-top', styleObj.borderWidthTop);
+            setVal(prefix + '-border-width-right', styleObj.borderWidthRight);
+            setVal(prefix + '-border-width-bottom', styleObj.borderWidthBottom);
+            setVal(prefix + '-border-width-left', styleObj.borderWidthLeft);
+
+            setVal(prefix + '-border-color', styleObj.borderColor);
+            setVal(prefix + '-border-radius', styleObj.borderRadius);
+
+            toggleDetailDivs(prefix);
+        }
+
+        function getStyleFromUI(prefix) {
+            let ff = val(prefix + '-font-family');
+            if(ff === 'custom') ff = val(prefix + '-font-custom');
+
+            const padVal = val(prefix + '-padding');
+            const marVal = val(prefix + '-margin');
+            const bwVal = val(prefix + '-border-width');
+
+            return {
+                prefix: prefix,
+                fontFamily: ff || '',
+                fontSize: val(prefix + '-font-size'),
+                color: val(prefix + '-color'),
+                bold: checked(prefix + '-font-bold'),
+                italic: checked(prefix + '-font-italic'),
+                letterSpacing: val(prefix + '-letter-spacing'),
+                tsX: val(prefix + '-ts-x'),
+                tsY: val(prefix + '-ts-y'),
+                tsBlur: val(prefix + '-ts-blur'),
+                tsColor: val(prefix + '-ts-color'),
+                textAlign: val(prefix + '-text-align'),
+                padding: padVal !== null ? padVal : 5,
+                paddingDetail: checked(prefix + '-padding-detail-check'),
+                paddingTop: val(prefix + '-padding-top'),
+                paddingRight: val(prefix + '-padding-right'),
+                paddingBottom: val(prefix + '-padding-bottom'),
+                paddingLeft: val(prefix + '-padding-left'),
+                margin: marVal !== null ? marVal : 0,
+                marginDetail: checked(prefix + '-margin-detail-check'),
+                marginTop: val(prefix + '-margin-top'),
+                marginRight: val(prefix + '-margin-right'),
+                marginBottom: val(prefix + '-margin-bottom'),
+                marginLeft: val(prefix + '-margin-left'),
+                displayBlock: checked(prefix + '-display-block'),
+                bgTransparent: checked(prefix + '-bg-transparent'),
+                bgColor: val(prefix + '-bg-color'),
+                useGrad: checked(prefix + '-use-grad'),
+                gradColor2: val(prefix + '-grad-color2'),
+                gradAngle: val(prefix + '-grad-angle'),
+                borderStyle: val(prefix + '-border-style'),
+                borderWidth: bwVal !== null ? bwVal : 1,
+                borderWidthDetail: checked(prefix + '-border-width-detail-check'),
+                borderWidthTop: val(prefix + '-border-width-top'),
+                borderWidthRight: val(prefix + '-border-width-right'),
+                borderWidthBottom: val(prefix + '-border-width-bottom'),
+                borderWidthLeft: val(prefix + '-border-width-left'),
+                borderColor: val(prefix + '-border-color'),
+                borderRadius: val(prefix + '-border-radius')
+            };
+        }
+
+        function buildCssString(s) {
+            let css = `text-decoration: none; font-style: normal !important; `;
+
+            if (s.fontFamily && s.fontFamily !== '') {
+                css += `font-family: ${s.fontFamily}; `;
+            }
+            if (s.fontSize !== null && s.fontSize !== '' && !isNaN(s.fontSize)) {
+                css += `font-size: ${s.fontSize}pt; `;
+            }
+            if (s.color) {
+                css += `color: ${s.color}; `;
+            }
+            if (s.bold) {
+                css += `font-weight: bold !important; `;
+            } else {
+                css += `font-weight: normal !important; `;
+            }
+            if (s.italic) {
+                css += `font-style: italic !important; `;
+            }
+            if (s.letterSpacing !== null && s.letterSpacing !== '' && !isNaN(s.letterSpacing) && Number(s.letterSpacing) !== 0) {
+                css += `letter-spacing: ${s.letterSpacing}px; `;
+            }
+            
+            if ((s.tsX && Number(s.tsX) !== 0) || (s.tsY && Number(s.tsY) !== 0) || (s.tsBlur && Number(s.tsBlur) !== 0)) {
+                css += `text-shadow: ${s.tsX || 0}px ${s.tsY || 0}px ${s.tsBlur || 0}px ${s.tsColor || '#000000'}; `;
+            }
+
+            if (s.displayBlock) {
+                if (s.textAlign) css += `text-align: ${s.textAlign}; `;
+                css += `display: block; white-space: pre-wrap; `;
+            }
+
+            if (s.bgTransparent) {
+                css += `background-color: transparent; `;
+            } else if (s.useGrad) {
+                css += `background: linear-gradient(${s.gradAngle || 90}deg, ${s.bgColor || '#ffffff'}, ${s.gradColor2 || '#eeeeee'}); `;
+            } else if (s.bgColor) {
+                css += `background-color: ${s.bgColor}; `;
+            }
+
+            if (s.borderWidthDetail) {
+                if (s.borderStyle && s.borderStyle !== 'none') {
+                    css += `border-style: ${s.borderStyle}; `;
+                    if (s.borderColor) css += `border-color: ${s.borderColor}; `;
+                    css += `border-width: ${s.borderWidthTop || 0}px ${s.borderWidthRight || 0}px ${s.borderWidthBottom || 0}px ${s.borderWidthLeft || 0}px; `;
+                }
+            } else if (s.borderStyle && s.borderStyle !== 'none') {
+                css += `border: ${s.borderWidth || 1}px ${s.borderStyle} ${s.borderColor || '#000000'}; `;
+            }
+
+            if (s.borderRadius !== null && s.borderRadius !== '' && !isNaN(s.borderRadius) && Number(s.borderRadius) > 0) {
+                css += `border-radius: ${s.borderRadius}px; `;
+            }
+
+            if (s.paddingDetail) {
+                css += `padding: ${s.paddingTop || 0}px ${s.paddingRight || 0}px ${s.paddingBottom || 0}px ${s.paddingLeft || 0}px; `;
+            } else if (s.padding !== null && s.padding !== '' && !isNaN(s.padding) && Number(s.padding) > 0) {
+                css += `padding: ${s.padding}px; `;
+            }
+
+            if (s.marginDetail) {
+                css += `margin: ${s.marginTop || 0}px ${s.marginRight || 0}px ${s.marginBottom || 0}px ${s.marginLeft || 0}px; `;
+            } else if (s.margin !== null && s.margin !== '' && !isNaN(s.margin) && Number(s.margin) !== 0) {
+                css += `margin: ${s.margin}px; `;
+            }
+
+            return css.trim();
+        }
+
+        function onUIChange(prefix) {
+            update(true);
+        }
+
+        function update(pushHistory = true) {
+            toggleDetailDivs('g');
+            document.getElementById('g-font-custom-div').classList.toggle('hidden', val('g-font-family') !== 'custom');
+            document.getElementById('g-grad-options').classList.toggle('hidden', !checked('g-use-grad'));
+
+            if(document.getElementById('p-font-family')) {
+                toggleDetailDivs('p');
+                document.getElementById('p-font-custom-div').classList.toggle('hidden', val('p-font-family') !== 'custom');
+                document.getElementById('p-grad-options').classList.toggle('hidden', !checked('p-use-grad'));
+            }
+
+            if(currentPartId && currentPartId.startsWith('part_')) {
+                styles[currentPartId] = getStyleFromUI('p');
+                if (pushHistory) pushPartHistory(currentPartId);
+            }
+
+            styles.global = getStyleFromUI('g');
+            if (pushHistory) pushGlobalHistory();
+
+            renderViewer();
+            renderMacro();
+        }
+
+        function renderViewer() {
+            const rawText = inputArea.value || "텍스트를 입력하세요.";
+            if(segments.length === 0) {
+                segments = [{ text: rawText, styleId: 'global' }];
+            } else if(segments.length === 1) {
+                segments[0].text = rawText;
+            }
+
+            viewer.innerHTML = '';
+            segments.forEach(seg => {
+                const span = document.createElement('span');
+                const safeText = seg.text.replace(/\n/g, ''); 
+                span.textContent = safeText;
+                const styleObj = styles[seg.styleId] || styles.global;
+                span.style.cssText = buildCssString(styleObj);
+                viewer.appendChild(span);
+            });
+        }
+
+        function renderMacro() {
+            let macro = checked('use-desc-token') ? '/desc ' : '';
+            segments.forEach(seg => {
+                const styleObj = styles[seg.styleId] || styles.global;
+                const css = buildCssString(styleObj).replace(/\)/g, '&#41;');
+                const safeText = seg.text.replace(/\n/g, ''); 
+                macro += `[${safeText}](#" style="${css} !important;")`;
+            });
+            macroResult.textContent = macro;
+        }
+
+        globalHistory.stack.push(JSON.parse(JSON.stringify(defaultStyle)));
+        globalHistory.index = 0;
+        updateHistoryButtons('g');
+
+        inputArea.addEventListener('input', () => {
+            renderViewer();
+            renderMacro();
+        });
+
+        viewer.addEventListener('mouseup', (e) => {
+            const selection = window.getSelection();
+            const text = selection.toString().trim();
+            if(text.length > 0) {
+                const range = selection.getRangeAt(0);
+                const containerRect = viewer.getBoundingClientRect();
+                const rangeRect = range.getBoundingClientRect();
+
+                selectedRange = range;
+                selectionPopup.style.top = (rangeRect.bottom - containerRect.top + 5) + 'px';
+                selectionPopup.style.left = (rangeRect.left - containerRect.left) + 'px';
+                selectionPopup.style.display = 'block';
+            } else {
+                selectionPopup.style.display = 'none';
+            }
+        });
+
+        function activatePartStyle() {
+            if(!selectedRange) return;
+            const selectedText = selectedRange.toString();
+            selectionPopup.style.display = 'none';
+
+            const newPartId = 'part_' + Date.now();
+            currentPartId = newPartId;
+
+            styles[newPartId] = JSON.parse(JSON.stringify(styles.global));
+            partHistories[newPartId] = { stack: [JSON.parse(JSON.stringify(styles[newPartId]))], index: 0 };
+
+            document.getElementById('side-panel-placeholder').classList.add('hidden');
+            const leftPanel = document.getElementById('side-panel-left');
+            leftPanel.classList.remove('hidden');
+
+            document.getElementById('target-text-display').textContent = selectedText;
+
+            const globalContainer = document.getElementById('global-options-container');
+            const partContainer = document.getElementById('part-options-container');
+            partContainer.innerHTML = globalContainer.innerHTML;
+
+            const elements = partContainer.querySelectorAll('[id^="g-"]');
+            elements.forEach(el => {
+                el.id = el.id.replace('g-', 'p-');
+                if(el.onchange) el.setAttribute('onchange', "onUIChange('p')");
+                if(el.oninput) el.setAttribute('oninput', "onUIChange('p')");
+            });
+
+            applyStylesToUI('p', styles[newPartId]);
+            updateHistoryButtons('p');
+
+            const fullText = inputArea.value;
+            const startIndex = fullText.indexOf(selectedText);
+            if(startIndex !== -1) {
+                const before = fullText.substring(0, startIndex);
+                const middle = selectedText;
+                const after = fullText.substring(startIndex + selectedText.length);
+
+                segments = [];
+                if(before) segments.push({ text: before, styleId: 'global' });
+                segments.push({ text: middle, styleId: newPartId });
+                if(after) segments.push({ text: after, styleId: 'global' });
+
+                renderViewer();
+                renderMacro();
+            }
+        }
+
+        function copyFullMacro() {
+            navigator.clipboard.writeText(macroResult.textContent).then(() => {
+                alert('전체 매크로 코드가 복사되었습니다!');
+            });
+        }
+
+        function copyPartMacro() {
+            if(!currentPartId) return;
+            const styleObj = styles[currentPartId];
+            const css = buildCssString(styleObj).replace(/\)/g, '&#41;');
+            const text = document.getElementById('target-text-display').textContent;
+            const descToken = checked('use-desc-token') ? '/desc ' : '';
+            const macro = `${descToken}[${text}](#" style="${css} !important;")`;
+            navigator.clipboard.writeText(macro).then(() => {
+                alert('부분 매크로 코드가 복사되었습니다!');
+            });
+        }
+    </script>
+</body>
+</html>
